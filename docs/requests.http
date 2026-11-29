@@ -1,0 +1,104 @@
+### Extensao "REST Client" do VS Code. Para testar o Render, troque o host pelo link publico.
+@host = http://localhost:3000
+
+### Saude do servidor (200)
+GET {{host}}/health
+
+### ---------- CATEGORIAS ----------
+### Listar (200)
+GET {{host}}/api/categorias
+
+### Buscar por id (200 / 404 se nao existir)
+GET {{host}}/api/categorias/1
+
+### Criar (201)
+POST {{host}}/api/categorias
+Content-Type: application/json
+
+{ "nome": "Bebidas", "descricao": "Refrigerantes e sucos" }
+
+### ERRO 400 - nome ausente
+POST {{host}}/api/categorias
+Content-Type: application/json
+
+{ "descricao": "sem nome" }
+
+### ERRO 409 - nome repetido (rode o POST de criar duas vezes)
+POST {{host}}/api/categorias
+Content-Type: application/json
+
+{ "nome": "Bebidas" }
+
+### Atualizar (200)
+PUT {{host}}/api/categorias/1
+Content-Type: application/json
+
+{ "nome": "Bebidas geladas", "descricao": "Atualizada" }
+
+### Excluir (204 / 409 se tiver produtos / 404 se nao existir)
+DELETE {{host}}/api/categorias/1
+
+### ---------- PRODUTOS ----------
+### Listar (200)
+GET {{host}}/api/produtos
+
+### Filtro: estoque baixo (200)
+GET {{host}}/api/produtos?estoqueBaixo=true
+
+### Filtro: categoria e busca por nome (200)
+GET {{host}}/api/produtos?categoria=1&busca=coca
+
+### Buscar por id (200 / 404)
+GET {{host}}/api/produtos/1
+
+### Criar (201) - ajuste categoria_id para uma categoria existente
+POST {{host}}/api/produtos
+Content-Type: application/json
+
+{ "nome": "Refrigerante 2L", "categoria_id": 1, "preco": 9.5, "quantidade": 10, "estoque_minimo": 5 }
+
+### ERRO 400 - preco negativo
+POST {{host}}/api/produtos
+Content-Type: application/json
+
+{ "nome": "Teste", "categoria_id": 1, "preco": -1 }
+
+### Atualizar (200)
+PUT {{host}}/api/produtos/1
+Content-Type: application/json
+
+{ "nome": "Refrigerante 2L", "categoria_id": 1, "preco": 10, "quantidade": 10, "estoque_minimo": 5 }
+
+### Historico de movimentacoes do produto (200 / 404)
+GET {{host}}/api/produtos/1/movimentacoes
+
+### Excluir (204 / 409 se tiver movimentacoes / 404)
+DELETE {{host}}/api/produtos/1
+
+### ---------- MOVIMENTACOES ----------
+### Listar (200) - filtros opcionais: tipo e produtoId
+GET {{host}}/api/movimentacoes?tipo=saida&produtoId=1
+
+### Entrada (201) - soma no estoque
+POST {{host}}/api/movimentacoes
+Content-Type: application/json
+
+{ "produto_id": 1, "tipo": "entrada", "quantidade": 20 }
+
+### Saida (201) - subtrai do estoque
+POST {{host}}/api/movimentacoes
+Content-Type: application/json
+
+{ "produto_id": 1, "tipo": "saida", "quantidade": 3 }
+
+### ERRO 400 - saida maior que o estoque
+POST {{host}}/api/movimentacoes
+Content-Type: application/json
+
+{ "produto_id": 1, "tipo": "saida", "quantidade": 99999 }
+
+### ERRO 404 - produto inexistente
+POST {{host}}/api/movimentacoes
+Content-Type: application/json
+
+{ "produto_id": 99999, "tipo": "entrada", "quantidade": 1 }

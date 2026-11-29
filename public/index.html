@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <!-- Mobile first: a pagina se ajusta a largura do celular -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EstoqueJá</title>
+  <style>
+    /* ===== Mobile first: estilos base valem para celular; @media amplia para telas maiores ===== */
+    :root {
+      --fundo: #f1f4f2; --tinta: #14231f; --suave: #5b6b66; --linha: #d5ddd9;
+      --verde: #1b6b57; --verde-escuro: #124b3d; --alerta: #c23a2b; --alerta-fundo: #fbe9e6; --branco: #fff;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--fundo); color: var(--tinta); padding-bottom: 76px; }
+    header { background: var(--verde-escuro); color: #fff; padding: 14px 16px; }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 2px 0 0; font-size: .85rem; opacity: .8; }
+    main { padding: 16px; max-width: 760px; margin: 0 auto; }
+    section[hidden] { display: none; }
+    h2 { font-size: 1.1rem; margin: 0 0 12px; }
+
+    /* Barra de abas fixa no rodape (alcance do polegar) */
+    nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--branco); border-top: 1px solid var(--linha); }
+    nav button { flex: 1; padding: 14px 4px; border: 0; background: none; font: inherit; color: var(--suave); cursor: pointer; border-top: 3px solid transparent; }
+    nav button[aria-current="true"] { color: var(--verde); font-weight: 600; border-top-color: var(--verde); }
+
+    button, input, select { font: inherit; }
+    input, select { width: 100%; padding: 10px; border: 1px solid var(--linha); border-radius: 6px; background: var(--branco); min-height: 44px; }
+    label { display: block; margin: 10px 0 4px; font-size: .9rem; color: var(--suave); }
+    .btn { padding: 10px 16px; min-height: 44px; border-radius: 6px; border: 1px solid var(--verde); background: var(--verde); color: #fff; cursor: pointer; }
+    .btn.sec { background: var(--branco); color: var(--verde); }
+    .btn.perigo { background: var(--branco); color: var(--alerta); border-color: var(--alerta); }
+    :focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+
+    .barra { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .check { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--tinta); }
+    .check input { width: 22px; min-height: 22px; }
+
+    .lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .item { background: var(--branco); border: 1px solid var(--linha); border-left: 6px solid var(--verde); border-radius: 8px; padding: 12px; }
+    .item.baixo { border-left-color: var(--alerta); background: var(--alerta-fundo); }
+    .item .topo { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .item strong { font-size: 1.05rem; }
+    .qtd { font-size: 1.5rem; font-weight: 700; }
+    .meta { color: var(--suave); font-size: .9rem; margin: 2px 0 8px; }
+    .selo { display: inline-block; background: var(--alerta); color: #fff; font-size: .8rem; padding: 2px 8px; border-radius: 99px; margin-left: 6px; }
+    .acoes { display: flex; gap: 8px; }
+    .acoes .btn { flex: 1; }
+    .vazio { color: var(--suave); padding: 16px 0; }
+    .entrada { color: var(--verde); font-weight: 600; } .saida { color: var(--alerta); font-weight: 600; }
+
+    .cartao { background: var(--branco); border: 1px solid var(--linha); border-radius: 8px; padding: 14px; margin-bottom: 18px; }
+    dialog { width: min(92vw, 440px); border: 0; border-radius: 10px; padding: 18px; }
+    dialog::backdrop { background: rgba(0,0,0,.45); }
+    .linha2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #aviso { position: fixed; left: 16px; right: 16px; bottom: 84px; padding: 12px 14px; border-radius: 8px; color: #fff; background: var(--verde-escuro); z-index: 10; }
+    #aviso.erro { background: var(--alerta); }
+
+    /* Telas maiores (tablet/desktop): so aumenta o que for preciso */
+    @media (min-width: 640px) {
+      .barra { flex-direction: row; align-items: center; }
+      .lista { grid-template-columns: 1fr 1fr; }
+      #aviso { left: auto; width: 360px; right: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>EstoqueJá</h1>
+    <p>Controle de estoque do seu comércio</p>
+  </header>
+
+  <main>
+    <!-- ABA PRODUTOS -->
+    <section id="view-produtos">
+      <h2>Produtos</h2>
+      <div class="barra">
+        <input id="busca" type="search" placeholder="Buscar produto pelo nome" aria-label="Buscar produto">
+        <select id="filtro-categoria" aria-label="Filtrar por categoria"></select>
+        <label class="check"><input id="so-baixo" type="checkbox"> Só estoque baixo</label>
+        <button class="btn" id="novo-produto">Novo produto</button>
+      </div>
+      <ul class="lista" id="lista-produtos"></ul>
+    </section>
+
+    <!-- ABA MOVIMENTAR -->
+    <section id="view-mov" hidden>
+      <h2>Registrar entrada ou saída</h2>
+      <form class="cartao" id="form-mov">
+        <label for="mov-produto">Produto</label>
+        <select id="mov-produto" required></select>
+        <div class="linha2">
+          <div><label for="mov-tipo">Tipo</label>
+            <select id="mov-tipo"><option value="entrada">Entrada</option><option value="saida">Saída</option></select></div>
+          <div><label for="mov-qtd">Quantidade</label>
+            <input id="mov-qtd" type="number" min="1" step="1" inputmode="numeric" required></div>
+        </div>
+        <p style="margin-top:14px"><button class="btn" type="submit">Registrar movimentação</button></p>
+      </form>
+      <h2>Últimas movimentações</h2>
+      <ul class="lista" id="lista-mov"></ul>
+    </section>
+
+    <!-- ABA CATEGORIAS -->
+    <section id="view-cat" hidden>
+      <h2>Categorias</h2>
+      <form class="cartao" id="form-cat">
+        <input type="hidden" id="cat-id">
+        <label for="cat-nome">Nome</label>
+        <input id="cat-nome" required maxlength="60">
+        <label for="cat-desc">Descrição (opcional)</label>
+        <input id="cat-desc" maxlength="120">
+        <p style="margin-top:14px" class="acoes">
+          <button class="btn" type="submit" id="cat-salvar">Adicionar categoria</button>
+          <button class="btn sec" type="button" id="cat-cancelar" hidden>Cancelar edição</button>
+        </p>
+      </form>
+      <ul class="lista" id="lista-cat"></ul>
+    </section>
+  </main>
+
+  <!-- Janela de cadastro/edicao de produto -->
+  <dialog id="dlg-produto">
+    <form id="form-produto" method="dialog">
+      <h2 id="dlg-titulo">Novo produto</h2>
+      <input type="hidden" id="p-id">
+      <label for="p-nome">Nome</label><input id="p-nome" required maxlength="80">
+      <label for="p-categoria">Categoria</label><select id="p-categoria" required></select>
+      <div class="linha2">
+        <div><label for="p-preco">Preço (R$)</label><input id="p-preco" type="number" min="0" step="0.01" inputmode="decimal" required></div>
+        <div><label for="p-qtd">Quantidade</label><input id="p-qtd" type="number" min="0" step="1" inputmode="numeric" value="0" required></div>
+      </div>
+      <label for="p-min">Estoque mínimo</label><input id="p-min" type="number" min="0" step="1" inputmode="numeric" value="0" required>
+      <p class="acoes" style="margin-top:16px">
+        <button class="btn" type="submit">Salvar</button>
+        <button class="btn sec" type="button" id="p-cancelar">Cancelar</button>
+      </p>
+    </form>
+  </dialog>
+
+  <nav>
+    <button data-view="produtos" aria-current="true">Produtos</button>
+    <button data-view="mov">Movimentar</button>
+    <button data-view="cat">Categorias</button>
+  </nav>
+  <div id="aviso" role="status" hidden></div>
+
+<script>
+  // ===== Utilitarios =====
+  // Atalho para pegar elemento pelo id
+  const $ = (id) => document.getElementById(id);
+  // Cria um elemento do DOM com texto seguro (textContent evita injecao de HTML)
+  function el(tag, classe, texto) {
+    const e = document.createElement(tag);
+    if (classe) e.className = classe;
+    if (texto !== undefined) e.textContent = texto;
+    return e;
+  }
+  const dinheiro = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+  // Mostra uma mensagem rapida na tela (verde = ok, vermelho = erro)
+  let timerAviso;
+  function avisar(msg, erro) {
+    const a = $('aviso');
+    a.textContent = msg; a.className = erro ? 'erro' : ''; a.hidden = false;
+    clearTimeout(timerAviso); timerAviso = setTimeout(() => { a.hidden = true; }, 4000);
+  }
+
+  // Funcao unica para falar com a API usando fetch; lanca erro com a mensagem da API
+  async function api(url, metodo = 'GET', corpo) {
+    const resp = await fetch(url, {
+      method: metodo,
+      headers: { 'Content-Type': 'application/json' },
+      body: corpo ? JSON.stringify(corpo) : undefined
+    });
+    if (resp.status === 204) return null; // 204 = sem conteudo (exclusao ok)
+    const dados = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(dados.erro || 'Erro inesperado');
+    return dados;
+  }
+  // Executa uma acao e mostra o erro da API, se houver
+  async function tentar(acao) { try { await acao(); } catch (e) { avisar(e.message, true); } }
+
+  let categorias = [];
+
+  // ===== Navegacao entre abas =====
+  document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach((x) => x.setAttribute('aria-current', x === b));
+    ['produtos', 'mov', 'cat'].forEach((v) => { $('view-' + v).hidden = v !== b.dataset.view; });
+    if (b.dataset.view === 'mov') tentar(carregarMovimentacoes);
+  }));
+
+  // ===== Categorias =====
+  async function carregarCategorias() {
+    categorias = await api('/api/categorias');
+    // Preenche os <select> que usam categorias
+    const filtro = $('filtro-categoria'), pCat = $('p-categoria');
+    filtro.replaceChildren(new Option('Todas as categorias', ''));
+    pCat.replaceChildren();
+    categorias.forEach((c) => { filtro.add(new Option(c.nome, c.id)); pCat.add(new Option(c.nome, c.id)); });
+    // Desenha a lista de categorias
+    const ul = $('lista-cat'); ul.replaceChildren();
+    if (!categorias.length) ul.append(el('li', 'vazio', 'Nenhuma categoria. Cadastre a primeira acima.'));
+    categorias.forEach((c) => {
+      const li = el('li', 'item');
+      li.append(el('strong', '', c.nome), el('p', 'meta', c.descricao || 'Sem descrição'));
+      const ac = el('div', 'acoes');
+      const ed = el('button', 'btn sec', 'Editar'); ed.onclick = () => editarCategoria(c);
+      const ex = el('button', 'btn perigo', 'Excluir');
+      ex.onclick = () => tentar(async () => {
+        if (!confirm(`Excluir a categoria "${c.nome}"?`)) return;
+        await api('/api/categorias/' + c.id, 'DELETE');
+        avisar('Categoria excluída'); await carregarCategorias();
+      });
+      ac.append(ed, ex); li.append(ac); ul.append(li);
+    });
+  }
+  function editarCategoria(c) {
+    $('cat-id').value = c.id; $('cat-nome').value = c.nome; $('cat-desc').value = c.descricao || '';
+    $('cat-salvar').textContent = 'Salvar alterações'; $('cat-cancelar').hidden = false; $('cat-nome').focus();
+  }
+  function limparFormCategoria() {
+    $('form-cat').reset(); $('cat-id').value = '';
+    $('cat-salvar').textContent = 'Adicionar categoria'; $('cat-cancelar').hidden = true;
+  }
+  $('cat-cancelar').onclick = limparFormCategoria;
+  $('form-cat').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    tentar(async () => {
+      const id = $('cat-id').value;
+      const corpo = { nome: $('cat-nome').value, descricao: $('cat-desc').value };
+      await api(id ? '/api/categorias/' + id : '/api/categorias', id ? 'PUT' : 'POST', corpo);
+      avisar(id ? 'Categoria atualizada' : 'Categoria criada');
+      limparFormCategoria(); await carregarCategorias();
+    });
+  });
+
+  // ===== Produtos =====
+  async function carregarProdutos() {
+    // Monta a query string conforme os filtros da tela
+    const q = new URLSearchParams();
+    if ($('busca').value.trim()) q.set('busca', $('busca').value.trim());
+    if ($('filtro-categoria').value) q.set('categoria', $('filtro-categoria').value);
+    if ($('so-baixo').checked) q.set('estoqueBaixo', 'true');
+    const produtos = await api('/api/produtos?' + q);
+    const ul = $('lista-produtos'); ul.replaceChildren();
+    if (!produtos.length) ul.append(el('li', 'vazio', 'Nenhum produto encontrado.'));
+    produtos.forEach((p) => {
+      const li = el('li', 'item' + (p.estoque_baixo ? ' baixo' : ''));
+      const topo = el('div', 'topo');
+      const nome = el('strong', '', p.nome);
+      if (p.estoque_baixo) nome.append(el('span', 'selo', 'Estoque baixo'));
+      topo.append(nome, el('span', 'qtd', String(p.quantidade)));
+      li.append(topo, el('p', 'meta', `${p.categoria_nome} · ${dinheiro(p.preco)} · mínimo ${p.estoque_minimo}`));
+      const ac = el('div', 'acoes');
+      const ed = el('button', 'btn sec', 'Editar'); ed.onclick = () => abrirFormProduto(p);
+      const ex = el('button', 'btn perigo', 'Excluir');
+      ex.onclick = () => tentar(async () => {
+        if (!confirm(`Excluir o produto "${p.nome}"?`)) return;
+        await api('/api/produtos/' + p.id, 'DELETE');
+        avisar('Produto excluído'); await carregarProdutos();
+      });
+      ac.append(ed, ex); li.append(ac); ul.append(li);
+    });
+  }
+  function abrirFormProduto(p) {
+    if (!categorias.length) return avisar('Cadastre uma categoria antes de criar produtos', true);
+    $('form-produto').reset();
+    $('dlg-titulo').textContent = p ? 'Editar produto' : 'Novo produto';
+    $('p-id').value = p ? p.id : '';
+    if (p) {
+      $('p-nome').value = p.nome; $('p-categoria').value = p.categoria_id; $('p-preco').value = p.preco;
+      $('p-qtd').value = p.quantidade; $('p-min').value = p.estoque_minimo;
+    }
+    $('dlg-produto').showModal();
+  }
+  $('novo-produto').onclick = () => abrirFormProduto(null);
+  $('p-cancelar').onclick = () => $('dlg-produto').close();
+  $('form-produto').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    tentar(async () => {
+      const id = $('p-id').value;
+      const corpo = {
+        nome: $('p-nome').value, categoria_id: Number($('p-categoria').value), preco: Number($('p-preco').value),
+        quantidade: Number($('p-qtd').value), estoque_minimo: Number($('p-min').value)
+      };
+      await api(id ? '/api/produtos/' + id : '/api/produtos', id ? 'PUT' : 'POST', corpo);
+      $('dlg-produto').close();
+      avisar(id ? 'Produto atualizado' : 'Produto cadastrado'); await carregarProdutos();
+    });
+  });
+  // Recarrega a lista quando o usuario muda os filtros
+  ['busca', 'filtro-categoria', 'so-baixo'].forEach((id) => $(id).addEventListener('input', () => tentar(carregarProdutos)));
+
+  // ===== Movimentacoes =====
+  async function carregarMovimentacoes() {
+    // Select com TODOS os produtos (sem filtros da outra aba)
+    const todos = await api('/api/produtos');
+    const sel = $('mov-produto'), atual = sel.value;
+    sel.replaceChildren();
+    todos.forEach((p) => sel.add(new Option(`${p.nome} (em estoque: ${p.quantidade})`, p.id)));
+    if (atual) sel.value = atual;
+    const movs = await api('/api/movimentacoes');
+    const ul = $('lista-mov'); ul.replaceChildren();
+    if (!movs.length) ul.append(el('li', 'vazio', 'Nenhuma movimentação registrada ainda.'));
+    movs.slice(0, 30).forEach((m) => {
+      const li = el('li', 'item');
+      const topo = el('div', 'topo');
+      topo.append(el('strong', '', m.produto_nome), el('span', m.tipo, `${m.tipo === 'entrada' ? '+' : '-'}${m.quantidade}`));
+      li.append(topo, el('p', 'meta', `${m.tipo === 'entrada' ? 'Entrada' : 'Saída'} em ${new Date(m.data_movimentacao).toLocaleString('pt-BR')}`));
+      ul.append(li);
+    });
+  }
+  $('form-mov').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    tentar(async () => {
+      const r = await api('/api/movimentacoes', 'POST', {
+        produto_id: Number($('mov-produto').value), tipo: $('mov-tipo').value, quantidade: Number($('mov-qtd').value)
+      });
+      $('mov-qtd').value = '';
+      avisar(`Registrado! ${r.produto.nome} agora tem ${r.produto.quantidade} em estoque`);
+      await Promise.all([carregarProdutos(), carregarMovimentacoes()]);
+    });
+  });
+
+  // ===== Inicio: carrega categorias e produtos ao abrir a pagina =====
+  tentar(async () => { await carregarCategorias(); await carregarProdutos(); });
+</script>
+</body>
+</html>
