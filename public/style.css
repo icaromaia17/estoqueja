@@ -1,0 +1,92 @@
+:root {
+  --verde: #1b6b57;
+  --verde-escuro: #124b3d;
+  --alerta: #c23a2b;
+  --alerta-fundo: #fbe9e6;
+  --bs-body-bg: #f1f4f2;
+  --bs-body-color: #14231f;
+  --bs-primary: #1b6b57;
+  --bs-primary-rgb: 27, 107, 87;
+  --bs-link-color: #1b6b57;
+}
+
+body {
+  padding-bottom: 72px;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+.app-header {
+  background: var(--verde-escuro);
+}
+
+.app-main {
+  max-width: 760px;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--verde);
+  --bs-btn-border-color: var(--verde);
+  --bs-btn-hover-bg: var(--verde-escuro);
+  --bs-btn-hover-border-color: var(--verde-escuro);
+  --bs-btn-active-bg: var(--verde-escuro);
+  --bs-btn-active-border-color: var(--verde-escuro);
+  --bs-btn-disabled-bg: var(--verde);
+  --bs-btn-disabled-border-color: var(--verde);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--verde);
+  --bs-btn-border-color: var(--verde);
+  --bs-btn-hover-bg: var(--verde);
+  --bs-btn-hover-border-color: var(--verde);
+  --bs-btn-active-bg: var(--verde);
+  --bs-btn-active-border-color: var(--verde);
+}
+
+.btn,
+.form-control,
+.form-select {
+  min-height: 44px;
+}
+
+.form-check-input:checked {
+  background-color: var(--verde);
+  border-color: var(--verde);
+}
+
+.item-card {
+  border-left: 6px solid var(--verde);
+}
+
+.item-card.baixo {
+  border-left-color: var(--alerta);
+  background: var(--alerta-fundo);
+}
+
+.tabbar .nav-link {
+  padding: 14px 4px;
+  color: #5b6b66;
+  border-top: 3px solid transparent;
+  border-radius: 0;
+}
+
+.tabbar .nav-link.active {
+  color: var(--verde);
+  font-weight: 600;
+  border-top-color: var(--verde);
+  background: transparent;
+}
+
+.aviso-area {
+  margin-bottom: 64px;
+}
+
+.text-bg-success {
+  background-color: var(--verde-escuro) !important;
+}
+
+@media (min-width: 768px) {
+  .aviso-area {
+    margin-bottom: 72px;
+  }
+}
