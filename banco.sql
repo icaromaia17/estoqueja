@@ -1,13 +1,9 @@
--- Script de criacao do banco (PostgreSQL / Supabase). Rodar no SQL Editor.
-
--- 1) CATEGORIAS (nao depende de ninguem, por isso vem primeiro)
 create table categorias (
   id        bigint generated always as identity primary key,
   nome      text not null unique,
   descricao text
 );
 
--- 2) PRODUTOS (depende de categorias)
 create table produtos (
   id             bigint generated always as identity primary key,
   nome           text not null,
@@ -18,7 +14,6 @@ create table produtos (
   criado_em      timestamptz not null default now()
 );
 
--- 3) MOVIMENTACOES (depende de produtos)
 create table movimentacoes (
   id                bigint generated always as identity primary key,
   produto_id        bigint not null references produtos(id) on delete restrict,
